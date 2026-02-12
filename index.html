@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>PU配方计算器</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        html, body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #f5f5f7;
+            color: #1d1d1f;
+            font-size: 16px;
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+        
+        .app {
+            max-width: 500px;
+            margin: 0 auto;
+            padding-bottom: 70px;
+            min-height: 100vh;
+        }
+        
+        /* 顶部标题 */
+        .header {
+            background: linear-gradient(135deg, #0071e3, #00c7be);
+            color: #fff;
+            padding: 20px 16px 16px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header h1 { font-size: 1.3em; font-weight: 600; }
+        .header p { font-size: 0.8em; opacity: 0.9; margin-top: 4px; }
+        
+        /* 页面切换 */
+        .page { display: none; padding: 16px; }
+        .page.active { display: block; }
+        
+        /* 卡片 */
+        .card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .card-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #1d1d1f;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card-title .icon { font-size: 1.2em; }
+        
+        /* 表单 */
+        .form-item {
+            margin-bottom: 16px;
+        }
+        .form-item:last-child { margin-bottom: 0; }
+        .form-label {
+            font-size: 0.85em;
+            color: #86868b;
+            margin-bottom: 6px;
+            display: block;
+        }
+        .form-input {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 1em;
+            border: 1px solid #d2d2d7;
+            border-radius: 12px;
+            background: #f5f5f7;
+            color: #1d1d1f;
+            transition: all 0.2s;
+            -webkit-appearance: none;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: #0071e3;
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(0,113,227,0.1);
+        }
+        .form-input[readonly] {
+            background: #e8f4fd;
+            color: #0071e3;
+            font-weight: 600;
+        }
+        select.form-input {
+            cursor: pointer;
+        }
+        
+        /* 快捷选择 */
+        .quick-btns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .quick-btn {
+            flex: 1;
+            min-width: 60px;
+            padding: 10px 8px;
+            background: #f5f5f7;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .quick-btn:active { transform: scale(0.95); }
+        .quick-btn.active, .quick-btn:hover {
+            border-color: #0071e3;
+            background: #e8f4fd;
+        }
+        .quick-btn .val { font-size: 1em; font-weight: 700; color: #0071e3; }
+        .quick-btn .lbl { font-size: 0.7em; color: #86868b; }
+        
+        .quick-btn.moca { border-color: #ff9500; background: #fff8f0; }
+        .quick-btn.moca .val { color: #ff9500; }
+        .quick-btn.bdo { border-color: #0071e3; background: #f0f7ff; }
+        
+        /* 按钮 */
+        .btn {
+            width: 100%;
+            padding: 16px;
+            font-size: 1.1em;
+            font-weight: 600;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: #0071e3; color: #fff; }
+        .btn-success { background: #34c759; color: #fff; }
+        .btn-group { display: flex; gap: 10px; margin-top: 16px; }
+        .btn-group .btn { flex: 1; padding: 14px; font-size: 1em; }
+        
+        /* 结果展示 */
+        .result {
+            background: linear-gradient(135deg, #f0f7ff, #e8f4fd);
+            border: 1px solid #bde0fe;
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 16px;
+        }
+        .result-title {
+            font-size: 0.9em;
+            font-weight: 600;
+            color: #0071e3;
+            margin-bottom: 12px;
+        }
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .result-item {
+            background: #fff;
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .result-item .lbl { font-size: 0.75em; color: #86868b; }
+        .result-item .val { font-size: 1.3em; font-weight: 700; color: #0071e3; }
+        .result-item .unit { font-size: 0.7em; color: #86868b; }
+        .result-item.full { grid-column: 1 / -1; }
+        
+        /* 计算过程 */
+        .calc-detail {
+            background: #fafafa;
+            border-radius: 10px;
+            padding: 12px;
+            margin-top: 12px;
+            font-size: 0.85em;
+            line-height: 1.8;
+            font-family: 'SF Mono', Monaco, monospace;
+        }
+        .calc-detail .hi { color: #0071e3; font-weight: 600; }
+        
+        /* 提示框 */
+        .tip {
+            background: #fff3e0;
+            border-left: 4px solid #ff9500;
+            padding: 12px 14px;
+            border-radius: 0 10px 10px 0;
+            margin: 12px 0;
+            font-size: 0.85em;
+        }
+        .tip.blue { background: #e8f4fd; border-color: #0071e3; }
+        
+        /* 表格 */
+        .table {
+            width: 100%;
+            font-size: 0.85em;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+        .table th, .table td {
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 1px solid #e8e8ed;
+        }
+        .table th { background: #f5f5f7; font-weight: 600; color: #86868b; }
+        .table .hi { background: #f0f7ff; font-weight: 600; }
+        
+        /* 底部导航 */
+        .nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #fff;
+            border-top: 1px solid #e8e8ed;
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0;
+            padding-bottom: calc(8px + env(safe-area-inset-bottom));
+            z-index: 100;
+        }
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            padding: 6px 0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .nav-item .icon { font-size: 1.4em; }
+        .nav-item .text { font-size: 0.7em; color: #86868b; margin-top: 2px; }
+        .nav-item.active .icon { color: #0071e3; }
+        .nav-item.active .text { color: #0071e3; font-weight: 600; }
+        
+        /* 分隔线 */
+        .divider { height: 1px; background: #e8e8ed; margin: 16px 0; }
+        
+        /* 折叠 */
+        .collapse-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            padding: 4px 0;
+        }
+        .collapse-header::after {
+            content: '▼';
+            font-size: 0.7em;
+            color: #86868b;
+            transition: transform 0.2s;
+        }
+        .collapse-header.open::after { transform: rotate(180deg); }
+        .collapse-content { display: none; margin-top: 12px; }
+        .collapse-content.show { display: block; }
+        
+        /* 动画 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .result { animation: fadeIn 0.3s ease; }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="header">
+            <h1>🧪 PU配方快速计算器</h1>
+            <p>聚氨酯弹性体CPU · 移动版</p>
+        </div>
+        
+        <!-- ========== 预聚体计算 ========== -->
+        <div id="page1" class="page active">
+            <div class="card">
+                <div class="card-title"><span class="icon">⚗️</span> 预聚体计算</div>
+                
+                <div class="form-item">
+                    <label class="form-label">多元醇类型</label>
+                    <select class="form-input" id="polyolType" onchange="updatePolyol()">
+                        <option value="PTMG1000">PTMG1000 (羟值112.2)</option>
+                        <option value="PTMG650">PTMG650 (羟值172.5)</option>
+                        <option value="PTMG2000">PTMG2000 (羟值56.1)</option>
+                        <option value="PBA1000">聚酯PBA1000 (羟值112.2)</option>
+                        <option value="PBA2000">聚酯PBA2000 (羟值56.1)</option>
+                        <option value="PPG2000">PPG2000 (羟值56.1)</option>
+                    </select>
+                </div>
+                
+                <div class="form-item">
+                    <label class="form-label">多元醇用量 (g)</label>
+                    <input type="number" class="form-input" id="polyolW" value="100" oninput="calcEq()">
+                </div>
+                
+                <div class="form-item">
+                    <label class="form-label">羟值 OHV (mgKOH/g)</label>
+                    <input type="number" class="form-input" id="polyolOHV" value="112.2" oninput="calcEq()">
+                </div>
+                
+                <div class="form-item">
+                    <label class="form-label">多元醇当量 Eq (自动计算)</label>
+                    <input type="number" class="form-input" id="polyolEq" value="500.0" readonly>
+                </div>
+                
+                <div class="divider"></div>
+                
+                <div class="form-item">
+                    <label class="form-label">异氰酸酯类型</label>
+                    <select class="form-input" id="isoType" onchange="updateIso()">
+                        <option value="TDI-80">TDI-80 (当量87.08)</option>
+                        <option value="MDI">纯MDI (当量125.13)</option>
+                        <option value="NDI">NDI (当量105.1)</option>
+                    </select>
+                </div>
+                
+                <div class="form-item">
+                    <label class="form-label">异氰酸酯当量 Eq</label>
+                    <input type="number" class="form-input" id="isoEq" value="87.08" readonly>
+                </div>
+                
+                <div class="divider"></div>
+                
+                <div class="form-item">
+                    <label class="form-label">目标NCO% (%)</label>
+                    <input type="number" class="form-input" id="targetNCO" value="6.5" step="0.1">
+                </div>
+                
+                <label class="form-label">快速选择硬度</label>
+                <div class="quick-btns">
+                    <div class="quick-btn" onclick="setNCO(3.5)"><div class="val">3.5%</div><div class="lbl">60A</div></div>
+                    <div class="quick-btn" onclick="setNCO(4.5)"><div class="val">4.5%</div><div class="lbl">70A</div></div>
+                    <div class="quick-btn" onclick="setNCO(5.5)"><div class="val">5.5%</div><div class="lbl">80A</div></div>
+                    <div class="quick-btn" onclick="setNCO(6.5)"><div class="val">6.5%</div><div class="lbl">85A</div></div>
+                    <div class="quick-btn" onclick="setNCO(7.5)"><div class="val">7.5%</div><div class="lbl">90A</div></div>
+                    <div class="quick-btn" onclick="setNCO(10)"><div class="val">10%</div><div class="lbl">50D</div></div>
+                </div>
+                
+                <button class="btn btn-primary" style="margin-top:20px" onclick="calcPrepolymer()">⚡ 计算预聚体</button>
+                
+                <div class="result" id="prepResult" style="display:none">
+                    <div class="result-title">📊 计算结果</div>
+                    <div class="result-grid">
+                        <div class="result-item">
+                            <div class="lbl">异氰酸酯用量</div>
+                            <div class="val" id="r_isoW">-</div>
+                            <div class="unit">g</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="lbl">预聚体总质量</div>
+                            <div class="val" id="r_prepW">-</div>
+                            <div class="unit">g</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="lbl">验算NCO%</div>
+                            <div class="val" id="r_nco">-</div>
+                            <div class="unit">%</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="lbl">偏差</div>
+                            <div class="val" id="r_dev">-</div>
+                            <div class="unit">%</div>
+                        </div>
+                    </div>
+                    
+                    <div class="collapse-header" onclick="toggleDetail(this)">查看计算过程</div>
+                    <div class="collapse-content">
+                        <div class="calc-detail" id="prepDetail"></div>
+                    </div>
+                    
+                    <button class="btn btn-success" style="margin-top:16px" onclick="toChainExt()">➡️ 计算扩链剂</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ========== 扩链剂计算 ========== -->
+        <div id="page2" class="page">
+            <div class="card">
+                <div class="card-title"><span class="icon">🔗</span> 扩链剂计算</div>
+                
+                <div class="form-item">
+                    <label class="form-label">预聚体质量 (g)</label>
+                    <input type="number" class="form-input" id="prepW" value="130.24" oninput="calcFreeNCO()">
+                </div>
+                
+                <div class="form-item">
+                    <label class="form-label">预聚体NCO% (%)</label>
+                    <input type="number" class="form-input" id="prepNCO" value="6.5" oninput="calcFreeNCO()">
+                </div>
+                
+                <div class="form-item">
+                    <label class="form-label">游离NCO摩尔数 (mol)</label>
+                    <input type="number" class="form-input" id="freeNCO" value="0.201" readonly>
+                </div>
+                
+                <div class="divider"></div>
+                
+                <div class="form-item">
+                    <label class="form-label">扩链剂类型</label>
+                    <select class="form-input" id="extType" onchange="updateExt()">
+                        <option value="MOCA">MOCA (当量133.58, r=0.90)</option>
+                        <option value="DMTDA">DMTDA (当量107, r=0.90)</option>
+                        <option value="BDO">BDO (当量45.06, r=0.95)</option>
+                        <option value="HQEE">HQEE (当量99.11, r=0.95)</option>
+                    </select>
+                </div>
+                
+                <div class="form-item">
+                    <label class="form-label">扩链剂当量 Eq</label>
+                    <input type="number" class="form-input" id="extEq" value="133.58" readonly>
+                </div>
+                
+                <div class="divider"></div>
+                
+                <div class="form-item">
+                    <label class="form-label">扩链系数 r (实际/理论)</label>
+                    <input type="number" class="form-input" id="extR" value="0.90" step="0.01" oninput="updateR()">
+                </div>
+                
+                <div class="tip">
+                    <strong>r &lt; 1 表示NCO过量</strong><br>
+                    r=0.90 → R=1.111 → NCO过量11.1%
+                </div>
+                
+                <label class="form-label">推荐扩链系数</label>
+                <div class="quick-btns">
+                    <div class="quick-btn moca" onclick="setR(0.90)"><div class="val">r=0.90</div><div class="lbl">MOCA</div></div>
+                    <div class="quick-btn" onclick="setR(0.93)"><div class="val">r=0.93</div><div class="lbl">通用</div></div>
+                    <div class="quick-btn bdo" onclick="setR(0.95)"><div class="val">r=0.95</div><div class="lbl">BDO</div></div>
+                    <div class="quick-btn" onclick="setR(1.00)"><div class="val">r=1.00</div><div class="lbl">等当量</div></div>
+                </div>
+                
+                <button class="btn btn-primary" style="margin-top:20px" onclick="calcChainExt()">⚡ 计算扩链剂用量</button>
+                
+                <div class="result" id="extResult" style="display:none">
+                    <div class="result-title">📊 计算结果</div>
+                    <div class="result-grid">
+                        <div class="result-item">
+                            <div class="lbl">理论用量</div>
+                            <div class="val" id="r_extTheory">-</div>
+                            <div class="unit">g</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="lbl">实际用量(×r)</div>
+                            <div class="val" id="r_extActual">-</div>
+                            <div class="unit">g</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="lbl">A:B质量比</div>
+                            <div class="val" id="r_ab">-</div>
+                            <div class="unit">:1</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="lbl">配方总质量</div>
+                            <div class="val" id="r_total">-</div>
+                            <div class="unit">g</div>
+                        </div>
+                    </div>
+                    
+                    <table class="table">
+                        <tr><th>组分</th><th>用量</th><th>配比</th></tr>
+                        <tbody id="extTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ========== 配方汇总 ========== -->
+        <div id="page3" class="page">
+            <div class="card">
+                <div class="card-title"><span class="icon">📋</span> 配方汇总</div>
+                
+                <div class="form-item">
+                    <label class="form-label">配方名称</label>
+                    <input type="text" class="form-input" id="fName" value="85A弹性体">
+                </div>
+                
+                <table class="table">
+                    <tr><th>原料</th><th>用量(g)</th><th>phr</th></tr>
+                    <tr><td>多元醇</td><td><input type="number" class="form-input" id="f_polyol" value="100" style="padding:8px"></td><td>100</td></tr>
+                    <tr><td>异氰酸酯</td><td><input type="number" class="form-input" id="f_iso" value="30.24" style="padding:8px"></td><td id="f_isoPhr">30.24</td></tr>
+                    <tr class="hi"><td>预聚体</td><td id="f_prep">130.24</td><td id="f_prepPhr">130.24</td></tr>
+                    <tr><td>扩链剂</td><td><input type="number" class="form-input" id="f_ext" value="24.14" style="padding:8px"></td><td id="f_extPhr">24.14</td></tr>
+                    <tr class="hi"><td><strong>合计</strong></td><td id="f_total"><strong>154.38</strong></td><td id="f_totalPhr"><strong>154.38</strong></td></tr>
+                </table>
+                
+                <div class="result" style="margin-top:16px">
+                    <div class="result-grid">
+                        <div class="result-item">
+                            <div class="lbl">预聚体NCO%</div>
+                            <div class="val" id="f_nco">6.5</div>
+                            <div class="unit">%</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="lbl">预计硬度</div>
+                            <div class="val" id="f_hardness">85</div>
+                            <div class="unit">A</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="calcFormula()">刷新计算</button>
+                    <button class="btn btn-success" onclick="copyFormula()">📋 复制配方</button>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-title"><span class="icon">⚙️</span> 工艺参数</div>
+                <table class="table">
+                    <tr><td>预聚温度</td><td>75-80℃</td></tr>
+                    <tr><td>脱气条件</td><td>80℃, -0.095MPa</td></tr>
+                    <tr><td>MOCA温度</td><td>115-120℃</td></tr>
+                    <tr><td>模具温度</td><td>100-110℃</td></tr>
+                    <tr><td>后固化</td><td>100℃×16-24h</td></tr>
+                </table>
+            </div>
+        </div>
+        
+        <!-- ========== 参考表 ========== -->
+        <div id="page4" class="page">
+            <div class="card">
+                <div class="card-title"><span class="icon">📚</span> NCO%与硬度对照</div>
+                <table class="table">
+                    <tr><th>硬度</th><th>NCO%</th><th>TDI/100g</th><th>MOCA(r=0.90)</th></tr>
+                    <tr><td>60A</td><td>3.5%</td><td>15.2g</td><td>9.9g</td></tr>
+                    <tr><td>70A</td><td>4.5%</td><td>18.3g</td><td>12.6g</td></tr>
+                    <tr><td>80A</td><td>5.5%</td><td>21.6g</td><td>15.4g</td></tr>
+                    <tr><td>85A</td><td>6.5%</td><td>30.2g</td><td>19.6g</td></tr>
+                    <tr><td>90A</td><td>7.5%</td><td>31.0g</td><td>22.7g</td></tr>
+                    <tr><td>95A</td><td>8.5%</td><td>36.1g</td><td>26.0g</td></tr>
+                    <tr><td>50D</td><td>10%</td><td>43.2g</td><td>31.5g</td></tr>
+                </table>
+                <div class="tip blue" style="margin-top:12px">基于PTMG1000 + TDI-80体系</div>
+            </div>
+            
+            <div class="card">
+                <div class="card-title"><span class="icon">🔗</span> 扩链系数参考</div>
+                <table class="table">
+                    <tr><th>扩链剂</th><th>推荐r</th><th>R值</th><th>NCO过量</th></tr>
+                    <tr style="background:#fff8f0"><td><strong>MOCA</strong></td><td><strong>0.90</strong></td><td>1.111</td><td>11.1%</td></tr>
+                    <tr><td>DMTDA</td><td>0.90-0.93</td><td>1.08-1.11</td><td>8-11%</td></tr>
+                    <tr style="background:#f0f7ff"><td><strong>BDO</strong></td><td><strong>0.95</strong></td><td>1.053</td><td>5.3%</td></tr>
+                    <tr><td>EG/HQEE</td><td>0.95-0.98</td><td>1.02-1.05</td><td>2-5%</td></tr>
+                </table>
+            </div>
+            
+            <div class="card">
+                <div class="card-title"><span class="icon">📐</span> 核心公式</div>
+                <div class="tip blue">
+                    <strong>1. 当量计算</strong><br>
+                    Eq = 56100 / OHV
+                </div>
+                <div class="tip blue">
+                    <strong>2. 异氰酸酯用量</strong><br>
+                    W<sub>iso</sub> = W<sub>polyol</sub> × (NCO% + 4200/Eq<sub>polyol</sub>) / (4200/Eq<sub>iso</sub> - NCO%)
+                </div>
+                <div class="tip blue">
+                    <strong>3. 扩链剂用量</strong><br>
+                    W = W<sub>预聚体</sub> × NCO% × Eq<sub>扩链剂</sub> / 4200 × r
+                </div>
+                <div class="tip">
+                    <strong>4. r与R的关系</strong><br>
+                    R = 1/r<br>
+                    r=0.90 → R=1.111 → NCO过量11%
+                </div>
+            </div>
+        </div>
+        
+        <!-- 底部导航 -->
+        <div class="nav">
+            <div class="nav-item active" onclick="showPage(1, this)">
+                <div class="icon">⚗️</div>
+                <div class="text">预聚体</div>
+            </div>
+            <div class="nav-item" onclick="showPage(2, this)">
+                <div class="icon">🔗</div>
+                <div class="text">扩链剂</div>
+            </div>
+            <div class="nav-item" onclick="showPage(3, this)">
+                <div class="icon">📋</div>
+                <div class="text">配方</div>
+            </div>
+            <div class="nav-item" onclick="showPage(4, this)">
+                <div class="icon">📚</div>
+                <div class="text">参考</div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 数据库
+        const polyolDB = {
+            'PTMG1000': 112.2, 'PTMG650': 172.5, 'PTMG2000': 56.1,
+            'PBA1000': 112.2, 'PBA2000': 56.1, 'PPG2000': 56.1
+        };
+        const isoEqDB = { 'TDI-80': 87.08, 'MDI': 125.13, 'NDI': 105.1 };
+        const extDB = {
+            'MOCA': {eq: 133.58, r: 0.90}, 'DMTDA': {eq: 107, r: 0.90},
+            'BDO': {eq: 45.06, r: 0.95}, 'HQEE': {eq: 99.11, r: 0.95}
+        };
+        
+        // 全局存储
+        let G = { polyolW: 100, isoW: 30.24, prepW: 130.24, prepNCO: 6.5, extW: 24.14 };
+        
+        // 页面切换
+        function showPage(n, el) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            document.getElementById('page' + n).classList.add('active');
+            el.classList.add('active');
+        }
+        
+        // 折叠
+        function toggleDetail(el) {
+            el.classList.toggle('open');
+            el.nextElementSibling.classList.toggle('show');
+        }
+        
+        // 多元醇更新
+        function updatePolyol() {
+            const type = document.getElementById('polyolType').value;
+            document.getElementById('polyolOHV').value = polyolDB[type];
+            calcEq();
+        }
+        
+        function calcEq() {
+            const OHV = parseFloat(document.getElementById('polyolOHV').value) || 112.2;
+            document.getElementById('polyolEq').value = (56100 / OHV).toFixed(2);
+        }
+        
+        // 异氰酸酯更新
+        function updateIso() {
+            const type = document.getElementById('isoType').value;
+            document.getElementById('isoEq').value = isoEqDB[type];
+        }
+        
+        // 快速设置NCO
+        function setNCO(nco) {
+            document.getElementById('targetNCO').value = nco;
+            // 高亮选中按钮
+            document.querySelectorAll('#page1 .quick-btn').forEach(b => b.classList.remove('active'));
+            event.target.closest('.quick-btn').classList.add('active');
+        }
+        
+        // 预聚体计算
+        function calcPrepolymer() {
+            const W_polyol = parseFloat(document.getElementById('polyolW').value) || 100;
+            const Eq_polyol = parseFloat(document.getElementById('polyolEq').value) || 500;
+            const Eq_iso = parseFloat(document.getElementById('isoEq').value) || 87.08;
+            const targetNCO = parseFloat(document.getElementById('targetNCO').value) || 6.5;
+            
+            // 核心公式
+            const W_iso = W_polyol * (targetNCO + 4200 / Eq_polyol) / (4200 / Eq_iso - targetNCO);
+            const W_total = W_polyol + W_iso;
+            
+            // 验算
+            const n_OH = W_polyol / Eq_polyol;
+            const n_NCO = W_iso / Eq_iso;
+            const actualNCO = (n_NCO - n_OH) * 42 / W_total * 100;
+            
+            // 显示结果
+            document.getElementById('r_isoW').textContent = W_iso.toFixed(2);
+            document.getElementById('r_prepW').textContent = W_total.toFixed(2);
+            document.getElementById('r_nco').textContent = actualNCO.toFixed(2);
+            document.getElementById('r_dev').textContent = (actualNCO - targetNCO).toFixed(4);
+            
+            document.getElementById('prepDetail').innerHTML = `
+                Eq<sub>polyol</sub> = 56100/${document.getElementById('polyolOHV').value} = <span class="hi">${Eq_polyol.toFixed(2)}</span><br>
+                W<sub>iso</sub> = ${W_polyol}×(${targetNCO}+4200/${Eq_polyol.toFixed(1)})/(4200/${Eq_iso}-${targetNCO})<br>
+                = ${W_polyol}×${(targetNCO+4200/Eq_polyol).toFixed(2)}/${(4200/Eq_iso-targetNCO).toFixed(2)} = <span class="hi">${W_iso.toFixed(2)}g</span><br><br>
+                验算: NCO% = (${n_NCO.toFixed(4)}-${n_OH.toFixed(4)})×42/${W_total.toFixed(2)}×100 = <span class="hi">${actualNCO.toFixed(2)}%</span>
+            `;
+            
+            // 保存
+            G = { ...G, polyolW: W_polyol, isoW: W_iso, prepW: W_total, prepNCO: actualNCO };
+            
+            document.getElementById('prepResult').style.display = 'block';
+            document.getElementById('prepResult').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // 跳转扩链剂
+        function toChainExt() {
+            document.getElementById('prepW').value = G.prepW.toFixed(2);
+            document.getElementById('prepNCO').value = G.prepNCO.toFixed(2);
+            calcFreeNCO();
+            showPage(2, document.querySelectorAll('.nav-item')[1]);
+            window.scrollTo(0, 0);
+        }
+        
+        // 扩链剂更新
+        function updateExt() {
+            const type = document.getElementById('extType').value;
+            document.getElementById('extEq').value = extDB[type].eq;
+            document.getElementById('extR').value = extDB[type].r;
+            updateR();
+        }
+        
+        function calcFreeNCO() {
+            const W = parseFloat(document.getElementById('prepW').value) || 130;
+            const NCO = parseFloat(document.getElementById('prepNCO').value) || 6.5;
+            document.getElementById('freeNCO').value = (W * NCO / 100 / 42).toFixed(4);
+        }
+        
+        function updateR() {
+            // 可以显示对应的R值
+        }
+        
+        function setR(r) {
+            document.getElementById('extR').value = r;
+        }
+        
+        // 扩链剂计算
+        function calcChainExt() {
+            const W_prep = parseFloat(document.getElementById('prepW').value) || 130.24;
+            const NCO = parseFloat(document.getElementById('prepNCO').value) || 6.5;
+            const Eq_ext = parseFloat(document.getElementById('extEq').value) || 133.58;
+            const r = parseFloat(document.getElementById('extR').value) || 0.90;
+            
+            const n_NCO = W_prep * NCO / 100 / 42;
+            document.getElementById('freeNCO').value = n_NCO.toFixed(4);
+            
+            const W_theory = n_NCO * Eq_ext;
+            const W_actual = W_theory * r;
+            const W_total = W_prep + W_actual;
+            
+            document.getElementById('r_extTheory').textContent = W_theory.toFixed(2);
+            document.getElementById('r_extActual').textContent = W_actual.toFixed(2);
+            document.getElementById('r_ab').textContent = (W_prep / W_actual).toFixed(2);
+            document.getElementById('r_total').textContent = W_total.toFixed(2);
+            
+            const extType = document.getElementById('extType').value;
+            document.getElementById('extTable').innerHTML = `
+                <tr><td>A组分(预聚体)</td><td>${W_prep.toFixed(2)}g</td><td>100</td></tr>
+                <tr><td>B组分(${extType})</td><td>${W_actual.toFixed(2)}g</td><td>${(W_actual/W_prep*100).toFixed(1)}</td></tr>
+                <tr class="hi"><td><strong>合计</strong></td><td><strong>${W_total.toFixed(2)}g</strong></td><td><strong>${(W_total/W_prep*100).toFixed(1)}</strong></td></tr>
+            `;
+            
+            G.extW = W_actual;
+            
+            // 同步到配方页
+            document.getElementById('f_polyol').value = G.polyolW.toFixed(2);
+            document.getElementById('f_iso').value = G.isoW.toFixed(2);
+            document.getElementById('f_ext').value = W_actual.toFixed(2);
+            calcFormula();
+            
+            document.getElementById('extResult').style.display = 'block';
+            document.getElementById('extResult').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // 配方汇总
+        function calcFormula() {
+            const polyol = parseFloat(document.getElementById('f_polyol').value) || 100;
+            const iso = parseFloat(document.getElementById('f_iso').value) || 30.24;
+            const ext = parseFloat(document.getElementById('f_ext').value) || 24.14;
+            
+            const prep = polyol + iso;
+            const total = prep + ext;
+            
+            document.getElementById('f_isoPhr').textContent = iso.toFixed(2);
+            document.getElementById('f_prep').textContent = prep.toFixed(2);
+            document.getElementById('f_prepPhr').textContent = prep.toFixed(2);
+            document.getElementById('f_extPhr').textContent = ext.toFixed(2);
+            document.getElementById('f_total').innerHTML = `<strong>${total.toFixed(2)}</strong>`;
+            document.getElementById('f_totalPhr').innerHTML = `<strong>${total.toFixed(2)}</strong>`;
+            
+            // 计算NCO%
+            const Eq_polyol = 56100 / 112.2;
+            const n_OH = polyol / Eq_polyol;
+            const n_NCO = iso / 87.08;
+            const nco = (n_NCO - n_OH) * 42 / prep * 100;
+            const hardness = Math.round(60 + (nco - 3.5) * 6);
+            
+            document.getElementById('f_nco').textContent = nco.toFixed(1);
+            document.getElementById('f_hardness').textContent = Math.min(100, Math.max(50, hardness));
+        }
+        
+        // 复制配方
+        function copyFormula() {
+            const name = document.getElementById('fName').value;
+            const polyol = document.getElementById('f_polyol').value;
+            const iso = document.getElementById('f_iso').value;
+            const ext = document.getElementById('f_ext').value;
+            const nco = document.getElementById('f_nco').textContent;
+            const hardness = document.getElementById('f_hardness').textContent;
+            
+            const text = `【${name}】\n多元醇: ${polyol}g\n异氰酸酯: ${iso}g\n扩链剂: ${ext}g\n预聚体NCO%: ${nco}%\n预计硬度: ${hardness}A\n\n生成自PU配方计算器`;
+            
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('配方已复制到剪贴板！');
+                });
+            } else {
+                // 兼容方案
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                alert('配方已复制到剪贴板！');
+            }
+        }
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            calcEq();
+            calcFreeNCO();
+        });
+    </script>
+</body>
+</html>
